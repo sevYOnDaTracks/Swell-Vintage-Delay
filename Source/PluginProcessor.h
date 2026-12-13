@@ -3,6 +3,7 @@
 #include "Licence/SwellLicence.h"
 #include "DelayEngine.h"
 #include "Presets.h"
+#include "SwellLang.h"
 
 inline juce::String utf8(const char* s) { return juce::String::fromUTF8(s); }
 
@@ -41,6 +42,8 @@ public:
     // Loads a factory preset into the controls (Mix and bypass are kept).
     void loadPreset(int index);
     static juce::String presetName(int i);
+    // Category names in Presets.h are internal keys (French); this is the translated label.
+    static juce::String categoryLabel(int category);
     float value(const char* id) const { return state.getRawParameterValue(id)->load(); }
     void setValue(const char* id, float v);
     swell::DelayParams currentParams(double hostBpm) const;

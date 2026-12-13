@@ -2,7 +2,21 @@
 #include "BinaryData.h"
 #include "VintageUI.h"
 
+using swell::tr;
+
 namespace {
+// Theme names are saved in the settings file: they stay as keys, only the shown label is translated.
+juce::String themeLabel(const juce::String& key) {
+    if (key == "Vintage")      return tr("Vintage", "Vintage", "Vintage");
+    if (key == "Bleu nuit")    return tr("Midnight blue", "Bleu nuit", "Azul noche");
+    if (key == "Vert anglais") return tr("British green", "Vert anglais", "Verde inglés");
+    if (key == "Bordeaux")     return tr("Burgundy", "Bordeaux", "Burdeos");
+    if (key == juce::String::fromUTF8("Acier & cr\xc3\xa8me")) return tr("Steel & cream", "Acier & crème", "Acero y crema");
+    if (key == "Noir & blanc") return tr("Black & white", "Noir & blanc", "Blanco y negro");
+    if (key == juce::String::fromUTF8("Personnalis\xc3\xa9" "e")) return tr("Custom", "Personnalisée", "Personalizado");
+    return key;
+}
+
 const juce::Colour ink { 0xfff4f4f2 }, dim { 0xffa6a6a6 }, muted { 0xff6a6a6a }, well { 0xff0f0f10 }, lineDark { 0xff0b0b0c }, offBtn { 0xff141415 };
 // Pixel coordinates in the approved photographic faceplate.
 const juce::Image& rackImage() {
@@ -422,7 +436,7 @@ void ColourPanel::paint(juce::Graphics& g) {
     g.setColour(juce::Colours::black.withAlpha(.5f)); g.fillRoundedRectangle(r.translated(0, 6).reduced(2), 8);
     g.setColour(juce::Colour(0xff0d0d0e)); g.fillRoundedRectangle(r, 7);
     g.setColour(juce::Colours::white.withAlpha(.07f)); g.drawRoundedRectangle(r.reduced(.5f), 7, 1);
-    drawLabel(g, juce::String::fromUTF8("COULEUR DE L\xe2\x80\x99INTERFACE"), { 18, 12, r.getWidth() - 36, 18 }, 11.5f, dim, juce::Justification::centredLeft, .2f);
+    drawLabel(g, tr("INTERFACE COLOUR", "COULEUR DE L’INTERFACE", "COLOR DE LA INTERFAZ"), { 18, 12, r.getWidth() - 36, 18 }, 11.5f, dim, juce::Justification::centredLeft, .2f);
     const auto& list = Theme::presets();
     for (int i = 0; i < 6; ++i) {
         auto s = swatch(i);
@@ -434,15 +448,15 @@ void ColourPanel::paint(juce::Graphics& g) {
         g.setColour(list[(size_t) i].metal1.brighter(.15f)); g.fillPath(right);
         g.setColour(list[(size_t) i].accent); g.fillPath(left);
     }
-    drawLabel(g, theme.name, { 18, 82, r.getWidth() - 36, 18 }, 13, look.accent, juce::Justification::centredLeft);
+    drawLabel(g, themeLabel(theme.name), { 18, 82, r.getWidth() - 36, 18 }, 13, look.accent, juce::Justification::centredLeft);
     for (int i = 0; i < 2; ++i) {
         auto t = tab(i);
         bool on = editing == i;
         g.setColour(on ? look.accent : offBtn); g.fillRoundedRectangle(t, 4);
         g.setColour(juce::Colours::black); g.drawRoundedRectangle(t, 4, 1);
-        drawLabel(g, i == 0 ? juce::String::fromUTF8("FA\xc3\x87" "ADE") : juce::String::fromUTF8("LUMI\xc3\x88RES"), t, 11, on ? juce::Colour(0xff111111) : muted, juce::Justification::centred, .2f);
+        drawLabel(g, i == 0 ? tr("FACE", "FAÇADE", "FRONTAL") : tr("LIGHTS", "LUMIÈRES", "LUCES"), t, 11, on ? juce::Colour(0xff111111) : muted, juce::Justification::centred, .2f);
     }
-    drawLabel(g, "TAILLE", { 18, 330, 120, 18 }, 11, dim, juce::Justification::centredLeft, .2f);
+    drawLabel(g, tr("SIZE", "TAILLE", "TAMAÑO"), { 18, 330, 120, 18 }, 11, dim, juce::Justification::centredLeft, .2f);
     for (int i = 0; i < 4; ++i) {
         auto c = sizeCell(i);
         bool on = std::abs(panelSizes[i] - scale) < .01f;
@@ -474,25 +488,25 @@ Panel::Panel(DelayProcessor& p) : proc(p) {
         addAndMakeVisible(*k);
         return k;
     };
-    divisionKnob = knob("division", "Time", [](float v) { return juce::String(swell::divisions[(size_t) juce::jlimit(0, 17, juce::roundToInt(v))].name); }, false);
-    msKnob = knob("time", "Time", ms, false);
+    divisionKnob = knob("division", tr("Time", "Time", "Tiempo"), [](float v) { return juce::String(swell::divisions[(size_t) juce::jlimit(0, 17, juce::roundToInt(v))].name); }, false);
+    msKnob = knob("time", tr("Time", "Time", "Tiempo"), ms, false);
     addChildComponent(*msKnob);
-    feedback = knob("feedback", "Feedback", [](float v) { return v > 100.5f ? juce::String("Infini") : pct(v); }, false);
-    mix = knob("mix", "Mix", pct, false);
-    spaceAmount = knob("spaceAmount", "Amount", pct, true);
-    advKnobs.push_back(knob("lowCut", "Low Cut", hz, true));
+    feedback = knob("feedback", tr("Feedback", "Feedback", "Feedback"), [](float v) { return v > 100.5f ? tr("Infinite", "Infini", "Infinito") : pct(v); }, false);
+    mix = knob("mix", tr("Mix", "Mix", "Mezcla"), pct, false);
+    spaceAmount = knob("spaceAmount", tr("Amount", "Amount", "Cantidad"), pct, true);
+    advKnobs.push_back(knob("lowCut", tr("Low Cut", "Low Cut", "Corte graves"), hz, true));
     advKnobs.push_back(knob("flutter", "Flutter", pct, true));
-    advKnobs.push_back(knob("duck", "Ducking", [](float v) { return v < .5f ? juce::String("Off") : pct(v); }, true));
-    advKnobs.push_back(knob("duckRelease", "Release", ms, true));
-    advKnobs.push_back(knob("width", "Width", pct, true));
-    advKnobs.push_back(knob("offset", "Offset R", [](float v) { int i = juce::roundToInt(v); return (i > 0 ? "+" : "") + juce::String(i) + " ms"; }, true));
-    drive = knob("saturation", "Drive", pct, true); drive->strip = true;
-    tone = knob("highCut", "Tone", hz, true); tone->strip = true;
+    advKnobs.push_back(knob("duck", tr("Ducking", "Ducking", "Ducking"), [](float v) { return v < .5f ? juce::String("Off") : pct(v); }, true));
+    advKnobs.push_back(knob("duckRelease", tr("Release", "Release", "Release"), ms, true));
+    advKnobs.push_back(knob("width", tr("Width", "Width", "Anchura"), pct, true));
+    advKnobs.push_back(knob("offset", tr("Offset R", "Offset R", "Desfase R"), [](float v) { int i = juce::roundToInt(v); return (i > 0 ? "+" : "") + juce::String(i) + " ms"; }, true));
+    drive = knob("saturation", tr("Drive", "Drive", "Drive"), pct, true); drive->strip = true;
+    tone = knob("highCut", tr("Tone", "Tone", "Tono"), hz, true); tone->strip = true;
     wowKnob = knob("wow", "Wow / Flutter", pct, true); wowKnob->strip = true;
     for (auto* k : { divisionKnob.get(), msKnob.get(), feedback.get(), mix.get(), drive.get(), tone.get(), wowKnob.get() }) k->slider.getProperties().set("noArc", true);
     divisionKnob->readout = msKnob->readout = false;
 
-    modeSeg = std::make_unique<Segmented>(p, look, "mode", juce::StringArray { "MONO", juce::String::fromUTF8("ST\xc3\x89R\xc3\x89O"), "PING-PONG" }, std::vector<float> { 0, 1, 2 }, 8.f);
+    modeSeg = std::make_unique<Segmented>(p, look, "mode", tr({ { "MONO", "MONO", "MONO" }, { "STEREO", "STÉRÉO", "ESTÉREO" }, { "PING-PONG", "PING-PONG", "PING-PONG" } }), std::vector<float> { 0, 1, 2 }, 8.f);
     spaceButton = std::make_unique<Segmented>(p, look, "space", juce::StringArray { "SPACE" }, std::vector<float> { 1 }, 0.f, true, 12.5f);
     syncSwitch = std::make_unique<Switch>(p, look, "sync", false);
     bypass = std::make_unique<Switch>(p, look, "bypass", true);
@@ -508,12 +522,24 @@ Panel::Panel(DelayProcessor& p) : proc(p) {
     settings.onClick = [this] { showColours(!colours.isVisible()); };
     help.onClick = [] {
         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::NoIcon, "Swell Delay",
-            juce::String::fromUTF8("Vintage Delay - version 0.2.1\nSwell Audio, by @sevyondatracks\n\n"
-                                   "SYNC : le delay suit le tempo du morceau. MS : temps libre.\n"
-                                   "SPACE : chaque r\xc3\xa9p\xc3\xa9tition part \xc3\xa0 un endroit diff\xc3\xa9rent.\n"
-                                   "Roue crant\xc3\xa9" "e : couleur et taille de l'interface.\n\n"
-                                   "Double-clic sur un bouton : valeur par d\xc3\xa9" "faut.\nShift + glisser : r\xc3\xa9glage fin.\n"
-                                   "Les presets ne touchent jamais au Mix."));
+            tr("Vintage Delay - version " JucePlugin_VersionString "\nSwell Audio, by @sevyondatracks\n\n"
+               "SYNC: the delay follows the song's tempo. MS: free time.\n"
+               "SPACE: each repeat lands in a different place.\n"
+               "Gear wheel: interface colour and size.\n\n"
+               "Double-click a knob: default value.\nShift + drag: fine adjustment.\n"
+               "Presets never change the Mix.",
+               "Vintage Delay - version " JucePlugin_VersionString "\nSwell Audio, by @sevyondatracks\n\n"
+               "SYNC : le delay suit le tempo du morceau. MS : temps libre.\n"
+               "SPACE : chaque répétition part à un endroit différent.\n"
+               "Roue crantée : couleur et taille de l'interface.\n\n"
+               "Double-clic sur un bouton : valeur par défaut.\nShift + glisser : réglage fin.\n"
+               "Les presets ne touchent jamais au Mix.",
+               "Vintage Delay - versión " JucePlugin_VersionString "\nSwell Audio, por @sevyondatracks\n\n"
+               "SYNC: el delay sigue el tempo de la canción. MS: tiempo libre.\n"
+               "SPACE: cada repetición cae en un lugar distinto.\n"
+               "Rueda dentada: color y tamaño de la interfaz.\n\n"
+               "Doble clic en una perilla: valor por defecto.\nShift + arrastrar: ajuste fino.\n"
+               "Los presets nunca cambian el Mix."));
     };
     colours.onTheme = [this](const Theme& t) { applyTheme(t, true); };
     colours.onScale = [this](float s) { scale = s; props->setValue("scale", (double) s); props->saveIfNeeded(); if (onScale) onScale(s); };
@@ -669,8 +695,8 @@ void AdvancedPanel::paint(juce::Graphics& g) {
     g.setColour(juce::Colours::black.withAlpha(.55f)); g.fillRoundedRectangle(r.translated(0, 6).reduced(2), 8);
     g.setColour(juce::Colour(0xf2151517)); g.fillRoundedRectangle(r, 8);
     g.setColour(juce::Colours::white.withAlpha(.08f)); g.drawRoundedRectangle(r.reduced(.5f), 8, 1);
-    drawLabel(g, juce::String::fromUTF8("R\xc3\x89GLAGES AVANC\xc3\x89S"), { 24, 14, 300, 20 }, 12.5f, ink, juce::Justification::centredLeft, .2f, true);
-    drawLabel(g, "FILTRE  /  BANDE  /  DUCKING  /  STEREO", { 380, 40, 564, 20 }, 11, dim, juce::Justification::centred, .2f);
+    drawLabel(g, tr("ADVANCED SETTINGS", "RÉGLAGES AVANCÉS", "AJUSTES AVANZADOS"), { 24, 14, 300, 20 }, 12.5f, ink, juce::Justification::centredLeft, .2f, true);
+    drawLabel(g, tr("FILTER  /  TAPE  /  DUCKING  /  STEREO", "FILTRE  /  BANDE  /  DUCKING  /  STEREO", "FILTRO  /  CINTA  /  DUCKING  /  ESTÉREO"), { 380, 40, 564, 20 }, 11, dim, juce::Justification::centred, .2f);
     g.setColour(juce::Colours::white.withAlpha(.06f)); g.drawVerticalLine(360, 40, r.getBottom() - 24);
 }
 
@@ -831,10 +857,10 @@ void Panel::timerCallback() {
 
 void Panel::refreshNames() {
     int pr = (int) proc.value("program");
-    juce::String cat = utf8(categories[(size_t) categoryOf(pr)]);
+    juce::String cat = DelayProcessor::categoryLabel(categoryOf(pr));
     juce::String name = proc.userPresetName.isNotEmpty() ? proc.userPresetName
                                                           : utf8(presets[(size_t) pr].name);
-    if (proc.userPresetName.isNotEmpty()) cat = "Mes presets";
+    if (proc.userPresetName.isNotEmpty()) cat = tr("My presets", "Mes presets", "Mis presets");
     if (name != presetBox.label) { presetBox.label = name; presetBox.repaint(); }
 }
 
@@ -849,7 +875,7 @@ void Panel::stepPreset(int d) {
 void Panel::categoryMenu() {
     juce::PopupMenu m; m.setLookAndFeel(&look);
     int current = categoryOf((int) proc.value("program"));
-    for (int c = 0; c < (int) categories.size(); ++c) m.addItem(c + 1, utf8(categories[(size_t) c]), true, c == current && proc.userPresetName.isEmpty());
+    for (int c = 0; c < (int) categories.size(); ++c) m.addItem(c + 1, DelayProcessor::categoryLabel(c), true, c == current && proc.userPresetName.isEmpty());
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&categoryBox), [this](int r) { if (r > 0) { proc.loadPreset(presetIndex(r - 1, 0)); refreshNames(); } });
 }
 void Panel::presetMenu() {
@@ -858,13 +884,14 @@ void Panel::presetMenu() {
     for (int c = 0; c < (int) categories.size(); ++c) {
         juce::PopupMenu sub;
         for (int n = 0; n < presetsIn(c); ++n) { int i = presetIndex(c, n); sub.addItem(i + 1, juce::String(n + 1).paddedLeft('0', 2) + " " + utf8(presets[(size_t) i].name), true, i == current && proc.userPresetName.isEmpty()); }
-        m.addSubMenu(utf8(categories[(size_t) c]), sub, true, nullptr, c == categoryOf(current));
+        m.addSubMenu(DelayProcessor::categoryLabel(c), sub, true, nullptr, c == categoryOf(current));
     }
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&presetBox), [this](int r) { if (r > 0) { proc.loadPreset(r - 1); refreshNames(); } });
 }
 void Panel::savePreset() {
     auto dir = DelayProcessor::userPresetFolder(); dir.createDirectory();
-    chooser = std::make_unique<juce::FileChooser>("Enregistrer le preset", dir.getChildFile("Mon preset.swelldelay"), "*.swelldelay");
+    chooser = std::make_unique<juce::FileChooser>(tr("Save preset", "Enregistrer le preset", "Guardar preset"),
+                                                  dir.getChildFile(tr("My preset", "Mon preset", "Mi preset") + ".swelldelay"), "*.swelldelay");
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this](const juce::FileChooser& fc) {
         auto f = fc.getResult();
         if (f == juce::File()) return;
@@ -876,16 +903,16 @@ void Panel::folderMenu() {
     auto files = dir.findChildFiles(juce::File::findFiles, false, "*.swelldelay");
     files.sort();
     juce::PopupMenu m; m.setLookAndFeel(&look);
-    m.addSectionHeader("Mes presets");
-    if (files.isEmpty()) m.addItem(-1, juce::String::fromUTF8("(aucun preset enregistr\xc3\xa9)"), false);
+    m.addSectionHeader(tr("My presets", "Mes presets", "Mis presets"));
+    if (files.isEmpty()) m.addItem(-1, tr("(no saved presets)", "(aucun preset enregistré)", "(ningún preset guardado)"), false);
     for (int i = 0; i < files.size(); ++i) m.addItem(i + 1, files[i].getFileNameWithoutExtension(), true, files[i].getFileNameWithoutExtension() == proc.userPresetName);
     m.addSeparator();
-    m.addItem(1000, "Charger un fichier...");
-    m.addItem(1001, "Ouvrir le dossier des presets");
+    m.addItem(1000, tr("Load a file...", "Charger un fichier...", "Cargar un archivo..."));
+    m.addItem(1001, tr("Open presets folder", "Ouvrir le dossier des presets", "Abrir la carpeta de presets"));
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&folder), [this, files, dir](int r) {
         if (r > 0 && r <= files.size()) { proc.loadUserPreset(files[r - 1]); refreshNames(); }
         else if (r == 1000) {
-            chooser = std::make_unique<juce::FileChooser>("Charger un preset", dir, "*.swelldelay");
+            chooser = std::make_unique<juce::FileChooser>(tr("Load a preset", "Charger un preset", "Cargar un preset"), dir, "*.swelldelay");
             chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
                 if (fc.getResult().existsAsFile()) { proc.loadUserPreset(fc.getResult()); refreshNames(); }
             });

@@ -1,4 +1,4 @@
-# Swell Delay — Vintage Delay 0.1.0
+# Swell Delay — Vintage Delay 0.3.0
 
 Un delay stéréo avec un côté bande, la façade en métal brossé et les joues en bois de la gamme Swell.
 La couleur se change dans le plugin (bleu nuit par défaut).
