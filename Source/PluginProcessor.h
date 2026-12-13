@@ -1,12 +1,17 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "Licence/SwellLicence.h"
 #include "DelayEngine.h"
 #include "Presets.h"
+#include "SwellLang.h"
 
 inline juce::String utf8(const char* s) { return juce::String::fromUTF8(s); }
 
 class DelayProcessor : public juce::AudioProcessor {
 public:
+    // Licence Swell : partagée par toutes les instances ; silence tant que le plugin n'est pas activé.
+    juce::SharedResourcePointer<swell::Licence> licence;
+
     DelayProcessor();
     juce::AudioProcessorValueTreeState state;
     // Read by the editor: host tempo, the delay time in use, and a counter bumped on each input hit.
@@ -37,6 +42,8 @@ public:
     // Loads a factory preset into the controls (Mix and bypass are kept).
     void loadPreset(int index);
     static juce::String presetName(int i);
+    // Category names in Presets.h are internal keys (French); this is the translated label.
+    static juce::String categoryLabel(int category);
     float value(const char* id) const { return state.getRawParameterValue(id)->load(); }
     void setValue(const char* id, float v);
     swell::DelayParams currentParams(double hostBpm) const;

@@ -4,7 +4,7 @@
 namespace {
 using Range = juce::NormalisableRange<float>;
 Range skewed(float lo, float hi, float centre) { Range r(lo, hi); r.setSkewForCentre(centre); return r; }
-void addFloat(juce::AudioProcessorValueTreeState::ParameterLayout& l, const char* id, const char* name, Range r, float def, const char* unit = "") {
+void addFloat(juce::AudioProcessorValueTreeState::ParameterLayout& l, const char* id, const juce::String& name, Range r, float def, const char* unit = "") {
     l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID { id, 1 }, name, r, def, juce::AudioParameterFloatAttributes().withLabel(unit)));
 }
 }
@@ -13,36 +13,50 @@ DelayProcessor::DelayProcessor()
     : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       state(*this, nullptr, "SwellDelay", layout()) {}
 
+juce::String DelayProcessor::categoryLabel(int c) {
+    using swell::tr;
+    switch (c) {
+        case 0: return tr("Basics", "Basiques", "Básicos");
+        case 1: return tr("Ping-Pong", "Ping-Pong", "Ping-Pong");
+        case 2: return tr("Tape", "Bande", "Cinta");
+        case 3: return tr("Vocals", "Voix", "Voces");
+        case 4: return tr("Spatial", "Spatial", "Espacial");
+        case 5: return tr("Creative", "Créatifs", "Creativos");
+        default: return utf8(categories[(size_t) juce::jlimit(0, (int) categories.size() - 1, c)]);
+    }
+}
+
 juce::String DelayProcessor::presetName(int i) {
-    const auto& p = presets[(size_t) juce::jlimit(0, presetCount - 1, i)];
-    return utf8(p.category) + " / " + utf8(p.name);
+    i = juce::jlimit(0, presetCount - 1, i);
+    return categoryLabel(categoryOf(i)) + " / " + utf8(presets[(size_t) i].name);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout DelayProcessor::layout() {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
-    juce::StringArray names, divs, modes { "Mono", utf8("St\xc3\xa9r\xc3\xa9o"), "Ping-Pong" };
+    using swell::tr;
+    juce::StringArray names, divs, modes = tr({ { "Mono", "Mono", "Mono" }, { "Stereo", "Stéréo", "Estéreo" }, { "Ping-Pong", "Ping-Pong", "Ping-Pong" } });
     for (int i = 0; i < presetCount; ++i) names.add(presetName(i));
     for (auto& d : swell::divisions) divs.add(d.name);
     const auto& p = presets[0];
-    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "program", 1 }, "Preset", names, 0));
-    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "sync", 1 }, "Sync", p.sync));
-    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "division", 1 }, "Time (Sync)", divs, p.division));
-    addFloat(l, "time", "Time (ms)", skewed(1, 2000, 300), p.timeMs, "ms");
-    addFloat(l, "feedback", "Feedback", Range(0, 110, .1f), p.feedback, "%");
-    addFloat(l, "mix", "Mix", Range(0, 100, .1f), 30, "%");
-    addFloat(l, "lowCut", "Low Cut", skewed(20, 2000, 200), p.lowCut, "Hz");
-    addFloat(l, "highCut", "High Cut", skewed(1000, 20000, 5000), p.highCut, "Hz");
-    addFloat(l, "wow", "Wow", Range(0, 100, .1f), p.wow, "%");
-    addFloat(l, "flutter", "Flutter", Range(0, 100, .1f), p.flutter, "%");
-    addFloat(l, "saturation", "Saturation", Range(0, 100, .1f), p.saturation, "%");
-    addFloat(l, "duck", "Ducking", Range(0, 100, .1f), p.duck, "%");
-    addFloat(l, "duckRelease", "Ducking Release", skewed(20, 1000, 200), p.duckRelease, "ms");
-    addFloat(l, "width", "Width", Range(0, 200, .1f), p.width, "%");
-    addFloat(l, "offset", "Offset R", Range(-50, 50, .1f), p.offset, "ms");
-    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "mode", 1 }, "Mode", modes, p.mode));
-    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "space", 1 }, "Space", p.space));
-    addFloat(l, "spaceAmount", "Space Amount", Range(0, 100, .1f), p.spaceAmount, "%");
-    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "bypass", 1 }, "Bypass", false));
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "program", 1 }, tr("Preset", "Preset", "Preset"), names, 0));
+    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "sync", 1 }, tr("Sync", "Sync", "Sync"), p.sync));
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "division", 1 }, tr("Time (Sync)", "Time (Sync)", "Tiempo (Sync)"), divs, p.division));
+    addFloat(l, "time", tr("Time (ms)", "Time (ms)", "Tiempo (ms)"), skewed(1, 2000, 300), p.timeMs, "ms");
+    addFloat(l, "feedback", tr("Feedback", "Feedback", "Feedback"), Range(0, 110, .1f), p.feedback, "%");
+    addFloat(l, "mix", tr("Mix", "Mix", "Mezcla"), Range(0, 100, .1f), 30, "%");
+    addFloat(l, "lowCut", tr("Low Cut", "Low Cut", "Corte graves"), skewed(20, 2000, 200), p.lowCut, "Hz");
+    addFloat(l, "highCut", tr("High Cut", "High Cut", "Corte agudos"), skewed(1000, 20000, 5000), p.highCut, "Hz");
+    addFloat(l, "wow", tr("Wow", "Wow", "Wow"), Range(0, 100, .1f), p.wow, "%");
+    addFloat(l, "flutter", tr("Flutter", "Flutter", "Flutter"), Range(0, 100, .1f), p.flutter, "%");
+    addFloat(l, "saturation", tr("Saturation", "Saturation", "Saturación"), Range(0, 100, .1f), p.saturation, "%");
+    addFloat(l, "duck", tr("Ducking", "Ducking", "Ducking"), Range(0, 100, .1f), p.duck, "%");
+    addFloat(l, "duckRelease", tr("Ducking Release", "Ducking Release", "Release del ducking"), skewed(20, 1000, 200), p.duckRelease, "ms");
+    addFloat(l, "width", tr("Width", "Width", "Anchura"), Range(0, 200, .1f), p.width, "%");
+    addFloat(l, "offset", tr("Offset R", "Offset R", "Desfase R"), Range(-50, 50, .1f), p.offset, "ms");
+    l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID { "mode", 1 }, tr("Mode", "Mode", "Modo"), modes, p.mode));
+    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "space", 1 }, tr("Space", "Space", "Space"), p.space));
+    addFloat(l, "spaceAmount", tr("Space Amount", "Space Amount", "Cantidad de Space"), Range(0, 100, .1f), p.spaceAmount, "%");
+    l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "bypass", 1 }, tr("Bypass", "Bypass", "Bypass"), false));
     return l;
 }
 
@@ -102,7 +116,10 @@ void DelayProcessor::prepareToPlay(double sr, int block) {
     wetGain.setCurrentAndTargetValue(off ? 0.f : std::min(1.f, 2 * m));
 }
 
-void DelayProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer&) { render(b, false); }
+void DelayProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer&) {
+    if (! licence->isUnlocked()) { b.clear(); return; }
+    render(b, false);
+}
 void DelayProcessor::processBlockBypassed(juce::AudioBuffer<float>& b, juce::MidiBuffer&) { render(b, true); }
 
 void DelayProcessor::render(juce::AudioBuffer<float>& b, bool bypassed) {
@@ -182,5 +199,5 @@ bool DelayProcessor::loadUserPreset(const juce::File& f) {
     return true;
 }
 
-juce::AudioProcessorEditor* DelayProcessor::createEditor() { return new DelayEditor(*this); }
+juce::AudioProcessorEditor* DelayProcessor::createEditor() { return swell::LicenceGuard::attach(new DelayEditor(*this)); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DelayProcessor(); }
