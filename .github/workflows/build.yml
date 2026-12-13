@@ -25,13 +25,12 @@ jobs:
           cd build/SwellDelay_artefacts/Release
           ditto -c -k --keepParent VST3 ../../../package/Swell-Delay-macOS-VST3.zip
           ditto -c -k --keepParent AU ../../../package/Swell-Delay-macOS-AU.zip
-          ditto -c -k --keepParent Standalone ../../../package/Swell-Delay-macOS-Standalone.zip
       - name: Package Windows binaries
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path package -Force
-          Compress-Archive -Path 'build/SwellDelay_artefacts/Release/VST3/*.vst3', 'build/SwellDelay_artefacts/Release/Standalone/*.exe' -DestinationPath 'package/Swell-Delay-Windows.zip'
+          Compress-Archive -Path 'build/SwellDelay_artefacts/Release/VST3/*.vst3' -DestinationPath 'package/Swell-Delay-Windows.zip'
       - uses: actions/upload-artifact@v4
         with:
           name: Swell-Delay-${{ runner.os }}
